@@ -1,3 +1,7 @@
+"use client";
+
+import { useDensityStore } from "@/store/density";
+
 interface ExecutionTimelineProps {
   nodes: any[];
   resourceProfile?: {
@@ -8,10 +12,10 @@ interface ExecutionTimelineProps {
   };
 }
 
-export function ExecutionTimeline({
-  nodes,
-  resourceProfile,
-}: ExecutionTimelineProps) {
+export function ExecutionTimeline({ nodes, resourceProfile }: ExecutionTimelineProps) {
+  const { density } = useDensityStore();
+  const compact = density === "compact";
+
   const isApproachingReadLimit =
     resourceProfile &&
     resourceProfile.read_limit > 0 &&
@@ -22,34 +26,38 @@ export function ExecutionTimeline({
     resourceProfile.write_bytes / resourceProfile.write_limit > 0.9;
 
   return (
-    <div className="bg-white rounded-lg shadow p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-semibold">Execution Timeline</h2>
+    <div className={`bg-white rounded-lg shadow ${compact ? "p-3" : "p-6"}`}>
+      <div className={`flex items-center justify-between ${compact ? "mb-2" : "mb-4"}`}>
+        <h2 className={`font-semibold ${compact ? "text-base" : "text-xl"}`}>
+          Execution Timeline
+        </h2>
         {(isApproachingReadLimit || isApproachingWriteLimit) && (
-          <span className="px-3 py-1 bg-red-100 text-red-800 text-xs font-medium rounded-full flex items-center">
-            <span className="mr-1">⚠️</span>
+          <span className="px-3 py-1 bg-red-100 text-red-800 text-xs font-medium rounded-full flex items-center gap-1">
+            <span aria-hidden="true">⚠</span>
             Storage IO Warning (Approaching limit)
           </span>
         )}
       </div>
-      <div className="space-y-2">
+
+      <div className={compact ? "space-y-1" : "space-y-2"}>
         {nodes.map((node, idx) => (
           <div
             key={idx}
-            className="p-3 border border-gray-200 rounded hover:bg-gray-50 transition-colors"
+            className={`border border-gray-200 rounded hover:bg-gray-50 transition-colors ${compact ? "px-2 py-1" : "p-3"}`}
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-2">
                 <span className="text-xs font-mono text-gray-500">#{idx}</span>
-                <span className="font-mono text-sm">
+                <span className={`font-mono ${compact ? "text-xs" : "text-sm"}`}>
                   {node.node?.event_type || "Unknown"}
                 </span>
               </div>
-              <span className="text-xs text-gray-500">
-                Path: {node.path?.join(" → ") || "root"}
+              <span className="text-xs text-gray-500 truncate max-w-[40%]">
+                {node.path?.join(" → ") || "root"}
               </span>
             </div>
-            {node.node?.data && (
+            {/* In compact mode, raw data is hidden to reduce noise */}
+            {!compact && node.node?.data && (
               <pre className="mt-2 text-xs text-gray-600 overflow-x-auto">
                 {JSON.stringify(node.node.data, null, 2)}
               </pre>
@@ -57,6 +65,7 @@ export function ExecutionTimeline({
           </div>
         ))}
       </div>
+
       {nodes.length === 0 && (
         <p className="text-gray-500 text-center py-8">
           No trace nodes yet. Waiting for trace data...
