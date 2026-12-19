@@ -12,6 +12,8 @@ import {
 import type { DiagnosticReport } from "@/lib/types";
 import { useSessionStore } from "@/store/session";
 import { useNetworkStore } from "@/store/network";
+import { useOnboardingStore } from "@/store/onboarding";
+import EmptyState from "@/components/shared/EmptyState";
 
 function DecodePageContent() {
   const [activeTab, setActiveTab] = useState<"diagnose" | "lookup">("diagnose");
@@ -19,6 +21,7 @@ function DecodePageContent() {
 
   const { addToHistory, history } = useSessionStore();
   const { network } = useNetworkStore();
+  const { complete } = useOnboardingStore();
 
   const searchParams = useSearchParams();
   const txHashParam = searchParams.get("txHash");
@@ -38,11 +41,11 @@ function DecodePageContent() {
   function handleDecode(decoded: DiagnosticReport | null) {
     setReport(decoded);
     if (decoded) {
-      // Use the txHash from the URL param if present; otherwise generate a placeholder key
       const txHash =
         txHashParam ??
         `${decoded.error_category.toLowerCase()}-${decoded.error_code}-${Date.now()}`;
       addToHistory(txHash, network, decoded);
+      complete("decode_tx");
     }
   }
 
@@ -93,6 +96,7 @@ function DecodePageContent() {
           {activeTab === "diagnose" ? (
             <div className="space-y-6">
               <DecodeForm onDecode={handleDecode} />
+              {!report && <EmptyState page="decode" icon="🔍" />}
               {report && (
                 <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                   <ErrorCard report={report} />
